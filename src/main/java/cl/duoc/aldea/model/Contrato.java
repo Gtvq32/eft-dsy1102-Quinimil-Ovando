@@ -36,6 +36,13 @@ public abstract class Contrato {
         // ⛏ MISIÓN 2 · Agrega AQUÍ dos validaciones más, iguales a las de arriba:
         //   1) unidades fuera de UNIDADES_MIN..UNIDADES_MAX → "Las unidades deben estar entre 1 y 2304."
         //   2) recompensaBase fuera de BASE_MIN..BASE_MAX   → "La recompensa base debe estar entre 1 y 64."
+        if ( unidades < UNIDADES_MIN || unidades > UNIDADES_MAX) {   // ← el parámetro del constructor que trae la cantidad (búscalo en la firma del constructor)
+            throw new IllegalArgumentException("Las unidades deben estar entre 1 y 2304.");
+        }
+        if ( recompensaBase < BASE_MIN || recompensaBase > BASE_MAX) {   // ← el parámetro del constructor que trae la cantidad (búscalo en la firma del constructor)
+            throw new IllegalArgumentException("La recompensa base debe estar entre 1 y 64");
+        }
+
 
         this.id = id;
         this.codigo = codigo.trim().toUpperCase();      // "rec-001 " → "REC-001"
@@ -71,7 +78,10 @@ public abstract class Contrato {
     //   Si ya estaba completado: IllegalStateException("El contrato <CÓDIGO> ya está completado.")
     //   Si no: cambia el estado a completado.
     public void marcarCompletado() {
-        throw new UnsupportedOperationException("MISIÓN 2 pendiente: marcarCompletado()");
+        if (completado) {          // ← el atributo boolean que dice si el contrato ya terminó (está declarado arriba en la clase)
+            throw new IllegalStateException("El contrato " + codigo + " ya está completado.");   // ← el atributo que guarda el código del contrato
+        }
+        completado = true;         // ← el mismo atributo boolean del if de arriba
     }
 
     // Cada subclase responde con su propio tipo y su propia regla de esmeraldas.

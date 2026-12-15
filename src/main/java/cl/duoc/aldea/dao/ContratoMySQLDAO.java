@@ -2,6 +2,9 @@ package cl.duoc.aldea.dao;
 
 import cl.duoc.aldea.config.ConexionBD;
 import cl.duoc.aldea.model.Contrato;
+import cl.duoc.aldea.model.ContratoConstruccion;
+import cl.duoc.aldea.model.ContratoRecoleccion;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -40,20 +43,61 @@ public class ContratoMySQLDAO implements ContratoDAO {
     //   con 6 marcadores "?". Asigna cada "?" en orden y verifica que executeUpdate() devuelva 1.
     @Override
     public void guardar(Contrato contrato) {
-        throw new UnsupportedOperationException("MISIÓN 3 pendiente: ContratoMySQLDAO.guardar()");
+        String sql = "INSERT INTO contratos (codigo, descripcion, tipo, unidades, recompensa_base, completado) VALUES (?, ?, ?, ?, ?, ?)";
+        try (Connection cn = ConexionBD.obtenerConexion();
+             PreparedStatement ps = cn.prepareStatement(sql)) {
+            ps.setString(1, contrato.getCodigo());
+            ps.setString(2, contrato.getDescripcion());   // ← el getter del contrato que corresponde a la columna 2 (descripcion)
+            ps.setString(3, contrato.getTipo());   // ← el getter que corresponde a la columna 3 (tipo)
+            ps.setInt(4, contrato.getUnidades());      // ← el getter que corresponde a la columna 4 (unidades)
+            ps.setInt(5, contrato.getRecompensaBase());      // ← el getter que corresponde a la columna 5 (recompensa_base)
+            ps.setBoolean(6, contrato.isCompletado());  // ← el getter de la columna 6 (es boolean: su getter empieza con "is")
+            int filas = ps.executeUpdate();
+            if (filas != 1) {
+                throw new PersistenciaException("No se pudo guardar el contrato.");
+            }
+        } catch (SQLException e) {
+            throw new PersistenciaException("Error al guardar: " + e.getMessage(), e);
+        }
     }
 
     // ⛏ MISIÓN 3 · UPDATE que pone completado = TRUE para ese id, SOLO si estaba pendiente.
     //   Si afecta 0 filas → PersistenciaException("El contrato no existe o ya estaba completado.")
     @Override
     public void completar(int id) {
-        throw new UnsupportedOperationException("MISIÓN 3 pendiente: ContratoMySQLDAO.completar()");
+        try (Connection cn = ConexionBD.obtenerConexion();
+             PreparedStatement ps = cn.prepareStatement("UPDATE contratos SET completado = TRUE WHERE id = ? AND completado = FALSE")) {
+            // ← el texto SQL del UPDATE que aparece en el Paso 3 de esta misión (va entre comillas)
+            ps.setInt(1, id);                   // ← el parámetro que recibe este método
+            int filas = ps.executeUpdate();        // ← el mismo método que usaste en guardar() para ejecutar el SQL
+            if (filas == 0) {
+                throw new PersistenciaException("El contrato no existe o ya estaba completado.");
+            }
+        } catch (SQLException e) {
+            throw new PersistenciaException("Error al completar: " + e.getMessage(), e);
+        }
     }
 
     // ⛏ MISIÓN 3 · Lee las 7 columnas de la fila actual y devuelve
     //   new ContratoRecoleccion(...) o new ContratoConstruccion(...) según la columna "tipo"
     //   (usa el constructor de 6 parámetros). Tipo desconocido → PersistenciaException.
     private Contrato crearDesdeFila(ResultSet rs) throws SQLException {
-        throw new UnsupportedOperationException("MISIÓN 3 pendiente: crearDesdeFila()");
+            int id = rs.getInt("id");
+            String codigo = rs.getString("codigo");
+            String descripcion = rs.getString("descripcion");   // ← nombre exacto de la columna (ver la tabla de columnas de esta misión)
+            String tipo = rs.getString("tipo");                 // ← nombre exacto de la columna que dice si es RECOLECCION o CONSTRUCCION
+            int unidades = rs.getInt("unidades");               // ← nombre exacto de la columna de la cantidad
+            int base = rs.getInt("recompensa_base");            // ← nombre de la columna de la recompensa base (ojo: en SQL lleva guion bajo)
+            boolean completado = rs.getBoolean("completado");  // ← nombre de la columna boolean
+
+            if (ContratoRecoleccion.TIPO.equals(tipo)) {
+                return new ContratoRecoleccion(id, codigo, descripcion, unidades, base, completado);
+            }
+            if (ContratoConstruccion.TIPO.equals(tipo)) {   // ← la misma comparación de arriba, pero con la constante TIPO de la otra clase hija
+                return new ContratoRecoleccion(id, codigo, descripcion, unidades, base, completado);
+                // ← crea la OTRA clase hija, pasando los mismos 6 valores que en la línea de Recolección
+            }
+            throw new PersistenciaException("Tipo desconocido: " + tipo);
     }
 }
+
